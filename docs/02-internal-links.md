@@ -1,39 +1,21 @@
-# Internal links
+# Links
 
-Links between your markdown files need to match how tiny-docs builds URLs, or they'll 404 in the deployed site.
+Write links the way that works on GitHub: relative paths to the actual files. tiny-docs rewrites them for the site.
 
-## The rules
+| Link in markdown | On the site |
+| --- | --- |
+| `./02-usage.md`, `./02-usage.md#options` | the page, `/docs/usage/#options` |
+| `../README.md`, `/README.md` | the home page |
+| `../src/index.ts#L10-L20` | the file on GitHub, at the commit the docs were built from |
+| `../packages/foo/README.md` | GitHub, or the page if it is in `EXTRA_PAGES` |
+| `../src/` | the folder on GitHub |
+| `https://github.com/<you>/<repo>/blob/main/docs/x.md` | the page, if one exists |
 
-- Write links to the **actual file path**, with the `.md` (or `.mdx`) extension.
-- Paths may be relative (`./foo.md`, `../bar.md`) or absolute from the repo root (`/docs/foo.md`).
-- Numeric prefixes (`01-`, `02-`) are stripped from the URL but must stay in the link.
-- All URLs are lowercased.
-- `README.md` maps to `/`.
+- Paths may be relative to the file (`./foo.md`, `../bar.md`) or to the repo root (`/docs/foo.md`).
+- Numeric prefixes (`01-`) and the extension can stay in the link; URLs drop them.
+- Old URLs with the number (`/docs/02-usage`) redirect to the new ones.
+- External links open in a new tab.
 
-## Examples
+## Link check
 
-Given this layout:
-
-```
-README.md
-docs/
-  01-getting-started.md
-  guide/
-    01-install.md
-    02-usage.md
-```
-
-From `docs/guide/01-install.md`:
-
-```md
-[Getting started](../01-getting-started.md)   → /docs/getting-started
-[Usage](./02-usage.md)                         → /docs/guide/usage
-[Home](/README.md)                             → /
-```
-
-## Common pitfalls
-
-- **Don't omit the extension.** `[link](../getting-started)` won't resolve — write `[link](../getting-started.md)`.
-- **Don't hand-craft the final URL.** Writing `[link](/docs/guide/usage)` skips the rewriter and breaks when `BASE` is set (project pages served under `/<repo>/`). Link to the file.
-- **Anchors work normally.** `[section](./usage.md#install)` is fine.
-- **External links** (starting with `http`) are left untouched and open in a new tab.
+Every build lists the links it could not resolve: links to files that do not exist and `#anchors` that match no heading. Look for `tiny-docs-link-check` in the build log. Set `"LINK_CHECK": "error"` in `tdocs.config.json` to fail the build instead.

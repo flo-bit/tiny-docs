@@ -35,11 +35,13 @@ The workflow auto-detects `docs-builder/` and uses it instead of the upstream co
 
 Props on the directive are passed straight to the component. For URL-triggered embeds, add a `urlMatcher` — see [`src/embeds/youtube/embed.ts`](../src/embeds/youtube/embed.ts) for an example.
 
+A vendored copy does not get updates; prefer the workflow inputs and `tdocs.config.json` when they are enough.
+
 ## Local development
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Put markdown in `docs/` and a `README.md` at the repo root, same as the deployed setup.
