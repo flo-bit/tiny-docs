@@ -25,6 +25,10 @@ const defaultConfig: Config = {
 
   EXCLUDE_README: false,
   REPLACE_README_WITH_TITLE: "",
+
+  EXTRA_PAGES: [],
+  LINK_CHECK: "warn",
+  EDIT_LINK: true,
 };
 
 // Resolve via process.cwd() — Astro runs from project root. import.meta.url
@@ -44,7 +48,11 @@ export function loadConfig(): Config {
   if (!existsSync(configPath)) return defaultConfig;
   try {
     const parsed = JSON.parse(readFileSync(configPath, "utf-8"));
-    return { ...defaultConfig, ...parsed };
+    const merged = { ...defaultConfig, ...parsed };
+    // Normalize BASE to "" or "/name" (no trailing slash).
+    merged.BASE = (merged.BASE ?? "").replace(/\/+$/, "");
+    if (merged.BASE && !merged.BASE.startsWith("/")) merged.BASE = "/" + merged.BASE;
+    return merged;
   } catch {
     console.warn("⚠️ Invalid tdocs.config.json — using defaults.");
     return defaultConfig;

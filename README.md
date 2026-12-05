@@ -1,36 +1,40 @@
 # Tiny docs
 
-quick to setup, simple, minimalistic docs for your github project
+Quick to set up, simple, minimalistic docs for your GitHub project.
 
 ## How to use
 
-1. Enable github pages in the repo settings. Go to _SETTINGS &rarr; PAGES &rarr; SOURCE: Github Actions_
+1. Enable GitHub Pages in the repo settings: _Settings → Pages → Source: GitHub Actions_.
 
-2. Add a new github action `.github/workflows/docs.yml` with the following content:
+2. Add `.github/workflows/docs.yml`:
 
 ```yaml
 name: Deploy Docs
 
 on:
-    push:
-        branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
-    id-token: write
-    pages: write
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-    docs:
-        uses: flo-bit/tiny-docs/.github/workflows/tiny-docs.yml@v1
+  docs:
+    uses: flo-bit/tiny-docs/.github/workflows/tiny-docs.yml@v1
 ```
 
-3. The workflow will run automatically when you push to the main branch, after a minute or two your docs should be live at `https://<yourusername>.github.io/<yourrepo>`.
+3. Push to `main`. After a minute or two the docs are live at `https://<owner>.github.io/<repo>/`.
 
-The docs will include all markdown files in the `docs/` folder of your repo as well as the `Readme.md` file.
+The site is built from `README.md` and every markdown file in `docs/`. Relative links to other files in the repo keep working: they open the file on GitHub.
+
+If the repo has a `docs/PROMPT.md`, it is shown at the top of the home page with a copy button, as a prompt to paste into a coding agent.
 
 More:
 
 - [Configuration](./docs/01-configuration.md)
-- [Internal links](./docs/02-internal-links.md)
+- [Links](./docs/02-internal-links.md)
 - [Embeds](./docs/03-embeds.md)
 - [Customizing](./docs/04-customizing.md)

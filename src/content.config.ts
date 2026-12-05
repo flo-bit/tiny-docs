@@ -1,21 +1,21 @@
-import { defineCollection, z } from "astro:content";
-import { glob } from 'astro/loaders';
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
+import { glob } from "astro/loaders";
 import { contentRoot } from "../config.server";
+import { entryId, ignoredPatterns, pagePatterns } from "./repo";
 
 export const docsSchema = z.object({
   title: z.string().optional(),
-
   description: z.string().optional(),
-
   shortDescription: z.string().optional(),
 });
 
 const docs = defineCollection({
   loader: glob({
-    pattern: ["docs/**/[^_]*.{md,mdx}", "[Rr][Ee][Aa][Dd][Mm][Ee].{md,mdx}"],
+    pattern: [...pagePatterns, ...ignoredPatterns.map((p) => "!" + p)],
     base: contentRoot,
+    generateId: ({ entry, data }) => entryId(entry, data.slug),
   }),
-  // Type-check frontmatter using a schema
   schema: docsSchema,
 });
 

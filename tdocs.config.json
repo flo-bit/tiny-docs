@@ -6,5 +6,6 @@
   "BASE_COLOR": "zinc",
   "ACCENT_COLOR": "emerald",
   "GITHUB_URL": "https://github.com/flo-bit/tiny-docs",
-  "REPLACE_README_WITH_TITLE": "Introduction"
+  "REPLACE_README_WITH_TITLE": "Introduction",
+  "LINK_CHECK": "error"
 }

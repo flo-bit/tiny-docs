@@ -23,8 +23,9 @@ const sidebar = await hasSidebar();
     {
       sidebar ? (
         <div class="lg:hidden z-10">
-          <button popovertarget="mobile-menu">
+          <button popovertarget="mobile-menu" aria-label="Open menu">
             <svg
+              aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
               fill="currentColor"
@@ -55,12 +56,12 @@ const sidebar = await hasSidebar();
     </div>
   </nav>
   <div
-    class="backdrop inset-0 absolute backdrop-blur-md pointer-events-none bg-gradient-to-b from-base-50/90 via-base-50/0 dark:from-base-950/90 dark:via-base-950/0"
+    class="backdrop inset-0 absolute backdrop-blur-md pointer-events-none bg-linear-to-b from-base-50/90 via-base-50/0 dark:from-base-950/90 dark:via-base-950/0"
   >
   </div>
 
   <div
-    class="backdrop-edge absolute left-0 right-0 bottom-0 bg-base-900/10 dark:bg-base-500/10 backdrop-blur translate-y-full pointer-events-none"
+    class="backdrop-edge absolute left-0 right-0 bottom-0 bg-base-900/10 dark:bg-base-500/10 backdrop-blur-sm translate-y-full pointer-events-none"
   >
   </div>
 </header>
