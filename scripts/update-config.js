@@ -63,14 +63,13 @@ function renameMdToMdx(dir = process.cwd()) {
     const fullPath = path.join(dir, item.name);
 
     if (item.isDirectory()) {
-      // Recurse into subdirectories
+      if ([".git", "node_modules", "docs-builder"].includes(item.name)) continue;
       renameMdToMdx(fullPath);
     } else if (item.isFile() && path.extname(item.name) === ".md") {
       const newName = path.basename(item.name, ".md") + ".mdx";
       const newPath = path.join(dir, newName);
 
       fs.renameSync(fullPath, newPath);
-      console.log(`Renamed: ${fullPath} → ${newPath}`);
     }
   }
 }

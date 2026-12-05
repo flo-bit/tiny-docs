@@ -19,6 +19,12 @@ export type Config = {
   EMAIL?: string;
 
   EXCLUDE_README?: boolean;
-
   REPLACE_README_WITH_TITLE?: string;
+
+  // Extra markdown files to build as pages: globs from the repo root, e.g. packages/<name>/README.md
+  EXTRA_PAGES?: string[];
+  /** What to do with links the build cannot resolve: "warn" (default), "error" (fail the build) or "off". */
+  LINK_CHECK?: "warn" | "error" | "off";
+  /** Show an "Edit on GitHub" link on every page (default true). */
+  EDIT_LINK?: boolean;
 };

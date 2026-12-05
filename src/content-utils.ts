@@ -1,7 +1,9 @@
-import { getCollection, z } from "astro:content";
+import { getCollection } from "astro:content";
+import { z } from "astro/zod";
 import { docsSchema } from "./content.config";
-import { removeNumbersAtBeginningOfString, turnIdIntoSlug } from "./utils";
+import { removeNumbersAtBeginningOfString } from "./utils";
 import { config } from "../config.server";
+import { pageUrl, slugFromId } from "./repo";
 
 function sortByCategory(a: any, b: any): number | undefined {
   const aCategory = getSortedCategory(a);
@@ -62,12 +64,14 @@ const docDataSchema = z.object({
 });
 
 export const getSortTitle = (doc: z.infer<typeof docDataSchema>) => {
-  let lastPart = doc.id.split("/").pop();
+  const parts = doc.id.split("/");
+  let title = parts.pop() || doc.id;
 
-  let title = lastPart || doc.id;
-
-  if (title.toLowerCase() === "readme") {
+  if (doc.id === "readme") {
     title = "0000-" + (config.REPLACE_README_WITH_TITLE || "readme");
+  } else if (title === "readme" && parts.length) {
+    // packages/foo/README.md → "foo"
+    title = parts.pop()!;
   }
 
   return title;
@@ -80,6 +84,8 @@ export const getSortedCategory = (doc: z.infer<typeof docDataSchema>) => {
   }
 
   let parts = id.split("/");
+  // packages/foo/README.md belongs to "packages", not "foo"
+  if (parts.length > 1 && parts[parts.length - 1] === "readme") parts.pop();
   const category = parts[parts.length - 2] ?? "";
   return category;
 };
@@ -104,9 +110,12 @@ export const getTitle = (doc: z.infer<typeof docDataSchema>) => {
   return title;
 };
 
+/** URL path segment(s) of a doc, without base: numbers stripped. */
 export function getSlug(doc: z.infer<typeof docDataSchema>) {
-  // remove docs/ and numbers from the id
-  let id = doc.id;
+  return slugFromId(doc.id);
+}
 
-  return turnIdIntoSlug(id);
+/** Full URL of a doc, with base and trailing slash (the README is the home page). */
+export function getUrl(doc: z.infer<typeof docDataSchema>) {
+  return pageUrl(doc.id);
 }
