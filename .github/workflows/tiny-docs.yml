@@ -3,24 +3,30 @@ name: Tiny Docs (Reusable)
 on:
   workflow_call:
     inputs:
-      tiny_docs_repo:
-        description: "Owner/Repo of your tiny-docs source"
-        required: false
-        type: string
-        default: flo-bit/tiny-docs
       site:
-        description: "Docs site domain (default: https://<owner>.github.io)"
+        description: "Site origin, e.g. https://example.com (default: the repo's GitHub Pages URL)"
         required: false
         type: string
       base:
-        description: "Docs base path (default: /<repo-name>)"
+        description: "Base path, e.g. /my-repo (default: the repo's GitHub Pages path)"
         required: false
         type: string
       name:
         description: "Project name (default: <repo-name>)"
         required: false
         type: string
+      tiny_docs_repo:
+        description: "owner/repo of the tiny-docs source"
+        required: false
+        type: string
+        default: flo-bit/tiny-docs
+      tiny_docs_ref:
+        description: "Branch, tag or commit of tiny-docs to build with"
+        required: false
+        type: string
+        default: v1
 
+# Callers grant exactly these; asking for more here would fail their runs.
 permissions:
   pages: write
   id-token: write
@@ -28,74 +34,67 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Checkout target repository
-        uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Ensure docs-builder exists (checkout tiny-docs if missing)
-        if: ${{ hashFiles('docs-builder/**') == '' }}
-        uses: actions/checkout@v6
+      - name: Check out tiny-docs (unless the repo has its own docs-builder/)
+        if: ${{ hashFiles('docs-builder/package.json') == '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ inputs.tiny_docs_repo }}
-          ref: v1
+          ref: ${{ inputs.tiny_docs_ref }}
           path: docs-builder
+          persist-credentials: false
 
-      - name: Derive defaults (owner/repo → site/base/name)
-        id: derive
-        shell: bash
+      - name: Read GitHub Pages settings
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Fail if GitHub Pages is not enabled
+        if: ${{ steps.pages.outcome != 'success' }}
+        run: |
+          echo "::error title=GitHub Pages is not enabled::Enable it in Settings → Pages → Build and deployment → Source: GitHub Actions, then re-run this workflow."
+          exit 1
+
+      - name: Write tdocs.config.json defaults
         env:
           IN_SITE: ${{ inputs.site }}
           IN_BASE: ${{ inputs.base }}
           IN_NAME: ${{ inputs.name }}
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
         run: |
           set -euo pipefail
-          OWNER="$GITHUB_REPOSITORY_OWNER"
-          REPO="${GITHUB_REPOSITORY#*/}"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          SITE="${IN_SITE:-${PAGES_ORIGIN:-https://${GITHUB_REPOSITORY_OWNER}.github.io}}"
+          export DERIVED_SITE="${SITE/#http:\/\//https://}"
+          export DERIVED_BASE="${IN_BASE:-$PAGES_BASE}" # "" for <owner>.github.io repos
+          export DERIVED_NAME="${IN_NAME:-$REPO_NAME}"
+          export DERIVED_REPO="$GITHUB_REPOSITORY"
+          node docs-builder/scripts/update-config.js
 
-          SITE_DEFAULT="https://${OWNER}.github.io"
-          BASE_DEFAULT="/${REPO}"
-          NAME_DEFAULT="${REPO}"
-
-          SITE="${IN_SITE:-}"
-          BASE="${IN_BASE:-}"
-          NAME="${IN_NAME:-}"
-
-          SITE="${SITE:-$SITE_DEFAULT}"
-          BASE="${BASE:-$BASE_DEFAULT}"
-          NAME="${NAME:-$NAME_DEFAULT}"
-
-          echo "site=$SITE"  >> "$GITHUB_OUTPUT"
-          echo "base=$BASE"  >> "$GITHUB_OUTPUT"
-          echo "name=$NAME"  >> "$GITHUB_OUTPUT"
-          echo "owner=$OWNER"  >> "$GITHUB_OUTPUT"
-          echo "repo=$GITHUB_REPOSITORY"  >> "$GITHUB_OUTPUT"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      
-      - name: Ensure tdocs.config.json has required fields (merge w/ defaults)
-        env:
-          DERIVED_SITE: ${{ steps.derive.outputs.site }}
-          DERIVED_BASE: ${{ steps.derive.outputs.base }}
-          DERIVED_NAME: ${{ steps.derive.outputs.name }}
-          DERIVED_OWNER: ${{ steps.derive.outputs.owner }}
-          DERIVED_REPO: ${{ steps.derive.outputs.repo }}
-        run: node docs-builder/scripts/update-config.js
-
-      - name: Install, build, and upload the site artifact
-        uses: withastro/action@v6
+      - name: Install, build and upload the site
+        uses: withastro/action@a8b97df764791eb61fbf3338ef713b0e61ae05c5 # v6.1.4
         with:
           path: docs-builder/
+          node-version: 24
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-${{ github.repository }}
+      cancel-in-progress: false
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
