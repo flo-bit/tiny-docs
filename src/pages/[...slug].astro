@@ -8,7 +8,8 @@ import {
 import MainLayout from "$layouts/MainLayout.astro";
 
 export async function getStaticPaths() {
-  const posts = await getSortedDocs();
+  // The README is the home page (index.astro); /readme redirects there.
+  const posts = (await getSortedDocs()).filter((post) => post.id !== "readme");
   return posts.map((post: any) => ({
     params: { slug: getSlug(post) },
     props: post,

@@ -51,16 +51,18 @@ export default function customEmbeds({
   const AstroCustomEmbeds: AstroIntegration = {
     name: "astro-custom-embeds",
     hooks: {
-      "astro:config:setup": ({ config, updateConfig }) => {
+      "astro:config:setup": ({ config }) => {
         checkIntegrationsOrder(config);
-        updateConfig({
-          markdown: {
-            remarkPlugins: [
-              remarkDirective,
-              createEmbedPlugin({ embeds, importNamespace }),
-            ],
-          },
-        });
+        const processor = config.markdown.processor as any;
+        if (processor?.name !== "unified") {
+          throw new Error(
+            "astro-custom-embeds needs `markdown.processor: unified()` from @astrojs/markdown-remark.",
+          );
+        }
+        processor.options.remarkPlugins.push(
+          remarkDirective,
+          createEmbedPlugin({ embeds, importNamespace }),
+        );
       },
     },
   };

@@ -1,4 +1,4 @@
-import type { EmbedsOption } from "astro-custom-embeds";
+import type { EmbedsOption } from "../../../custom-embeds";
 import GithubMatcher from "./matcher";
 
 const GithubEmbed: EmbedsOption = {

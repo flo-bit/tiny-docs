@@ -1,16 +1,14 @@
 import type { APIRoute } from "astro";
 import { config } from "../../config";
 import { getSortedDocs } from "../content-utils";
-
-const docs = await getSortedDocs();
+import { prompt } from "../repo";
 
 export const GET: APIRoute = async () => {
-    return new Response(
-        `# ${config.SITE_NAME} Full Documentation\n\n${docs
-            .map((doc) => {
-                return `${doc.body}\n\n`;
-            })
-            .join("")}`,
-        { headers: { "Content-Type": "text/plain; charset=utf-8" } }
-    );
+  const docs = await getSortedDocs();
+  const parts = [`# ${config.SITE_NAME || "Documentation"} Full Documentation`];
+  if (prompt) parts.push(`## Quick start prompt\n\n${prompt}`);
+  parts.push(...docs.map((doc) => (doc.body ?? "").trim()));
+  return new Response(parts.join("\n\n") + "\n", {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
 };

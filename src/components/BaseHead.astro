@@ -2,57 +2,46 @@
 import { config } from "../../config";
 interface Props {
   title: string;
-  description: string;
+  description?: string;
   image?: string;
+  canonical?: string;
 }
 
-let canonicalURL: URL | undefined = undefined;
-try {
-  canonicalURL = new URL(Astro.url.pathname, Astro.site);
-} catch (error) {
-  // console.error(error);
-}
+const { title, description, image = "main.png", canonical } = Astro.props;
 
-const { title, description, image = "main.png" } = Astro.props;
+// Absolute URLs only when the site URL is known (it is in the workflow).
+const absolute = (path: string) =>
+  Astro.site ? new URL(path, Astro.site).href : undefined;
+const canonicalURL = absolute(canonical ?? Astro.url.pathname);
+const imageURL = absolute(`${config.BASE ?? ""}/open-graph/${image}`);
 ---
 
-<!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 
-{config.SITE_FAVICON ? (
-  <link
-    rel="icon"
-    href=`data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>${config.SITE_FAVICON}</text></svg>`
-  />
-) : null}
+{
+  config.SITE_FAVICON ? (
+    <link
+      rel="icon"
+      href={`data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>${config.SITE_FAVICON}</text></svg>`}
+    />
+  ) : null
+}
 
 <meta name="generator" content={Astro.generator} />
+{canonicalURL ? <link rel="canonical" href={canonicalURL} /> : null}
+{Astro.site ? <link rel="sitemap" href={absolute(`${config.BASE ?? ""}/sitemap-index.xml`)} /> : null}
 
-<!-- Canonical URL -->
-<link rel="canonical" href={canonicalURL} />
-
-<!-- Primary Meta Tags -->
 <title>{title}</title>
-<meta name="title" content={title} />
-<meta name="description" content={description} />
+{description ? <meta name="description" content={description} /> : null}
 
-<!-- Open Graph / Facebook -->
 <meta property="og:type" content="website" />
-<meta property="og:url" content={Astro.url} />
+{canonicalURL ? <meta property="og:url" content={canonicalURL} /> : null}
 <meta property="og:title" content={title} />
-<meta property="og:description" content={description} />
-<meta
-  property="og:image"
-  content={new URL(config.BASE + "/open-graph/" + image, Astro.url)}
-/>
+{description ? <meta property="og:description" content={description} /> : null}
+{imageURL ? <meta property="og:image" content={imageURL} /> : null}
 
-<!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
-<meta property="twitter:title" content={title} />
-<meta property="twitter:description" content={description} />
-<meta
-  property="twitter:image"
-  content={new URL(config.BASE + "/open-graph/" + image, Astro.url)}
-/>
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+{description ? <meta name="twitter:description" content={description} /> : null}
+{imageURL ? <meta name="twitter:image" content={imageURL} /> : null}

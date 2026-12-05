@@ -1,6 +1,6 @@
 ---
 import { config } from "../../config";
-import { getDocs, getTitle, getSlug } from "../content-utils";
+import { getDocs, getTitle, getUrl } from "../content-utils";
 
 const docs = await getDocs();
 
@@ -11,10 +11,11 @@ const numberOfSecondHeadings = headings.filter(
 ).length;
 ---
 
-<div
+<nav
+  aria-label="Docs"
   class="mx-8 mt-8 pb-16 text-xl text-base-950 dark:text-base-50 flex flex-col gap-8"
 >
-  <a href={config.BASE} class="flex items-center gap-2">
+  <a href={config.BASE + "/"} class="flex items-center gap-2">
     {
       config.SITE_FAVICON ? (
         <div class="text-2xl">{config.SITE_FAVICON}</div>
@@ -27,9 +28,9 @@ const numberOfSecondHeadings = headings.filter(
     docs.map((category) => (
       <div class="flex flex-col gap-3 relative">
         {category.category ? (
-          <h2 class="text-sm font-bold">
+          <div class="text-sm font-bold">
             {category.category[0].toUpperCase() + category.category.slice(1)}
-          </h2>
+          </div>
         ) : null}
 
         <div class="flex flex-col gap-4 w-full">
@@ -43,7 +44,11 @@ const numberOfSecondHeadings = headings.filter(
                   : "text-base-800 dark:text-base-400 hover:text-base-950 dark:hover:text-base-50",
               ]}
             >
-              <a href={config.BASE + "/" + getSlug(doc)} class="w-full">
+              <a
+                href={getUrl(doc)}
+                class="w-full"
+                aria-current={id === doc.id ? "page" : undefined}
+              >
                 {getTitle(doc)}
               </a>
 
@@ -59,13 +64,7 @@ const numberOfSecondHeadings = headings.filter(
                       numberOfSecondHeadings > 1 && (
                         <a
                           class="mt-2.5 text-sm ml-4 text-base-800 dark:text-base-300 hover:text-base-950 dark:hover:text-base-50 sidebar-link"
-                          href={
-                            config.BASE +
-                            "/" +
-                            getSlug(doc) +
-                            "#" +
-                            heading.slug
-                          }
+                          href={"#" + heading.slug}
                         >
                           {heading.text}
                         </a>
@@ -83,7 +82,7 @@ const numberOfSecondHeadings = headings.filter(
       </div>
     ))
   }
-</div>
+</nav>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {

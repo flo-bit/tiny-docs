@@ -1,9 +1,7 @@
 ---
-import { type CollectionEntry, render } from "astro:content";
+import { render } from "astro:content";
 import { getSortedDocs, getNextAndPreviousDocs } from "../content-utils";
 import MainLayout from "$layouts/MainLayout.astro";
-
-type Props = CollectionEntry<"docs">;
 
 const posts = await getSortedDocs();
 const post = posts[0];
@@ -18,5 +16,5 @@ const { next, previous } = await getNextAndPreviousDocs(post);
   previous={previous}
   Content={Content}
   headings={headings}
-  showFullLlms={true}
+  isHome={true}
 />

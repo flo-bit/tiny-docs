@@ -1,0 +1,56 @@
+---
+// Quick start prompt from docs/PROMPT.md (or PROMPT.md), shown above the README.
+// Copy copies the raw markdown so it can be pasted into a coding agent.
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<section
+  aria-labelledby="quick-start-prompt"
+  class="not-prose mb-10 rounded-2xl border border-base-200 dark:border-base-800 bg-base-100/60 dark:bg-base-900/50"
+>
+  <div class="flex items-center justify-between gap-4 px-4 pt-3">
+    <h2
+      id="quick-start-prompt"
+      class="text-sm font-semibold text-base-900 dark:text-base-100"
+    >
+      Quick start prompt
+    </h2>
+    <button
+      type="button"
+      data-copy-prompt
+      class="rounded-full px-3 py-1 text-xs font-medium bg-accent-600 text-white hover:bg-accent-700 dark:bg-accent-500 dark:text-base-950 dark:hover:bg-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+    >
+      Copy
+    </button>
+  </div>
+  <p class="px-4 pt-1 text-xs text-base-500">
+    Paste this into your coding agent to get started.
+  </p>
+  <pre
+    class="mx-4 mb-4 mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-base-200 dark:border-base-800 bg-base-50 dark:bg-base-950 p-3 font-mono text-xs leading-relaxed text-base-800 dark:text-base-200"
+    tabindex="0"
+    aria-label="Prompt text"><code data-prompt-text>{text}</code></pre>
+  <span class="sr-only" role="status" data-copy-status></span>
+</section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-copy-prompt]",
+  )) {
+    const section = button.closest("section")!;
+    const text = section.querySelector("[data-prompt-text]")!.textContent ?? "";
+    const status = section.querySelector("[data-copy-status]")!;
+    button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(text);
+      button.textContent = "Copied";
+      status.textContent = "Prompt copied to clipboard";
+      setTimeout(() => {
+        button.textContent = "Copy";
+        status.textContent = "";
+      }, 2000);
+    });
+  }
+</script>

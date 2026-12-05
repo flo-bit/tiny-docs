@@ -1,4 +1,4 @@
-import type { EmbedsOption } from "astro-custom-embeds";
+import type { EmbedsOption } from "../../../custom-embeds";
 import YoutubeMatcher from "./matcher";
 
 const YoutubeEmbed: EmbedsOption = {
