@@ -2,22 +2,18 @@
   import { config } from "../../../config";
 
   import { fade, slide } from "svelte/transition";
-  import type { Pagefind } from "vite-plugin-pagefind/types";
+  type Pagefind = {
+    debouncedSearch: (q: string) => Promise<{
+      results: { data: () => Promise<{ sub_results: { title: string; url: string; excerpt: string }[] }> }[];
+    } | null>;
+  };
   import { showSearch } from "./CommandPaletteStore";
 
   export let showResults = true;
 
   export let placeholder = "Search...";
 
-  export let results: { title: string; content: string; href: string }[] = [
-    {
-      title: "Title",
-      content:
-        "This is some longer content that will probably have to be cut at some point, because it just wont fit but such is life, what can you do? nothing. i mean i guess you could scroll? but that would look ugly",
-      href: "/",
-    },
-    { title: "Title", content: "Content", href: "/" },
-  ];
+  export let results: { title: string; content: string; href: string }[] = [];
 
   export let noResults = "No results found";
 
@@ -25,28 +21,29 @@
 
   let search = async () => {
     if (value.trim() == "") return;
+    if (!pagefind) await setupSearch();
+    if (!pagefind) return;
 
     const search = await pagefind.debouncedSearch(value);
     if (!search) return;
 
-    showResults = true;
-    results = [];
-
     let newResults = [];
 
-    for (let i = 0; i < search.results.length && i < 5; i++) {
+    for (let i = 0; i < search.results.length && newResults.length < 8; i++) {
       let result = await search.results[i].data();
 
-      for(let j = 0; j < result.sub_results.length; j++) {
+      for (const sub of result.sub_results.slice(0, 3)) {
         newResults.push({
-          title: result.sub_results[j].title,
-          content: result.meta.title,
-          href: result.sub_results[j].url,
+          title: sub.title,
+          content: sub.excerpt,
+          href: sub.url,
         });
       }
     }
 
-    results = newResults.slice(0, 5);
+    showResults = true;
+    currentSelection = 0;
+    results = newResults.slice(0, 8);
   };
 
   export let value: string = "";
@@ -58,19 +55,16 @@
     }, 200);
   };
 
-  let pagefind: Pagefind;
+  let pagefind: Pagefind | undefined;
   async function setupSearch() {
     try {
-      // @ts-ignore
-      pagefind = await import(/* @vite-ignore */
-        config.BASE + "/pagefind/pagefind.js"
+      pagefind = await import(
+        /* @vite-ignore */ (config.BASE ?? "") + "/pagefind/pagefind.js"
       );
-    } catch (error) {
-      console.error("Pagefind module not found, will retry after build");
+    } catch {
+      // No index in dev mode before the first build.
     }
   }
-
-  setupSearch();
 
   let input: HTMLInputElement;
 
@@ -95,7 +89,7 @@
 <svelte:window
   on:keydown={(event) => {
     // show/hide on command + k
-    if (event.key == "k" && event.metaKey) {
+    if (event.key == "k" && (event.metaKey || event.ctrlKey)) {
       $showSearch = !$showSearch;
 
       event.preventDefault();
@@ -118,15 +112,15 @@
     <div class="fixed inset-0 z-10 w-screen overflow-y-auto p-4 pt-20 md:p-20">
       <button
         on:click={() => ($showSearch = false)}
-        class="fixed inset-0 bg-base-500/10 dark:bg-base-950/0 transition-opacity z-0 cursor-default backdrop-blur-sm"
+        class="fixed inset-0 bg-base-500/10 dark:bg-base-950/0 transition-opacity z-0 cursor-default backdrop-blur-xs"
       >
         <div class="sr-only">hide search</div>
       </button>
 
       <div
-        class="mx-auto max-w-xl transform divide-y divide-base-100 dark:divide-white/10 overflow-hidden rounded-3xl bg-white dark:bg-base-900 shadow-2xl ring-1 ring-black dark:ring-white/20 ring-opacity-5 transition-all"
+        class="relative mx-auto max-w-xl divide-y divide-base-100 dark:divide-white/10 overflow-hidden rounded-3xl bg-white dark:bg-base-900 shadow-2xl ring-1 ring-black/5 dark:ring-white/20 transition-all"
       >
-        <div class="relative flex flex-grow items-stretch focus-within:z-10">
+        <div class="relative flex grow items-stretch focus-within:z-10">
           <input
             on:keydown={(event) => {
               if (event.key == "Enter") {
@@ -156,11 +150,9 @@
               }
             }}
             type="text"
-            class="h-12 w-full border-0 bg-transparent pl-4 pr-4 text-base-900 dark:text-base-100 placeholder:text-base-400 focus:ring-0 sm:text-sm"
+            class="h-12 w-full border-0 bg-transparent px-4 outline-none text-base-900 dark:text-base-100 placeholder:text-base-400 focus:ring-0 sm:text-sm"
             {placeholder}
-            role="combobox"
-            aria-expanded="false"
-            aria-controls="options"
+            aria-label="Search the docs"
             bind:value
             bind:this={input}
           />
@@ -204,8 +196,8 @@
                     }}
                     href={result.href}
                     class="w-full {currentSelection === i
-                      ? 'bg-white/5'
-                      : 'hover:bg-white/5'} select-none px-4 py-2 text-left"
+                      ? 'bg-base-100 dark:bg-white/5'
+                      : 'hover:bg-base-100 dark:hover:bg-white/5'} select-none px-4 py-2 text-left [&_mark]:bg-accent-200 dark:[&_mark]:bg-accent-900 [&_mark]:text-inherit"
                   >
                     <div class="font-semibold">
                       {result.title}

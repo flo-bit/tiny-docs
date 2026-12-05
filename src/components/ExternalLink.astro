@@ -1,29 +1,21 @@
 ---
-const { href }: Record<string, any> = Astro.props;
+// Markdown links: external ones open in a new tab and get a small icon.
+const { href = "", ...rest }: Record<string, any> = Astro.props;
 
-const domain = import.meta.env.SITE;
-let attr: { target?: string; rel?: string } = {};
-
-let isExternal = false;
-
-if (
-  !href.includes(domain) &&
-  !href.startsWith("/") &&
-  !href.startsWith("#") &&
-  !href.startsWith(".")
-) {
-  attr["target"] = "_blank";
-  attr["rel"] = "noopener noreferrer";
-  isExternal = true;
-}
+const site = Astro.site?.origin;
+const isExternal =
+  /^[a-z][a-z0-9+.-]*:/i.test(href) &&
+  !href.startsWith("mailto:") &&
+  !(site && href.startsWith(site));
+const attr = isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {};
 ---
 
-<a href={href} {...attr} class="inline-flex items-center justify-center gap-1"
-  ><slot />
-  {
+<a href={href} {...rest} {...attr}
+  ><slot />{
     isExternal ? (
       <svg
-        class="h-4 w-4"
+        aria-hidden="true"
+        class="ml-0.5 inline-block h-[1em] w-[1em] align-[-0.125em]"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"

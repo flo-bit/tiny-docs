@@ -1,7 +1,7 @@
 <script is:inline>
   document.addEventListener("DOMContentLoaded", () => {
     let copyButtonLabel = "copy";
-    let codeBlocks = Array.from(document.querySelectorAll("pre"));
+    let codeBlocks = Array.from(document.querySelectorAll(".prose pre"));
     for (let codeBlock of codeBlocks) {
       let wrapper = document.createElement("div");
       wrapper.style.position = "relative";

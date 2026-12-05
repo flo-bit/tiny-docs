@@ -3,6 +3,8 @@
 </script>
 
 <button
+  type="button"
+  aria-label="Search"
   class="search-button bg-base-100 dark:bg-base-900 rounded-full px-3 py-1.5 flex items-center gap-2 text-base-600 hover:text-base-800 dark:text-base-400 dark:hover:text-base-200 border border-base-200 dark:border-base-800"
   onclick={() => {
     $showSearch = true;
@@ -15,6 +17,7 @@
     stroke-width="1.5"
     stroke="currentColor"
     class="w-4 h-4"
+    aria-hidden="true"
   >
     <path
       stroke-linecap="round"
@@ -22,12 +25,8 @@
       d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
     />
   </svg>
-  <div class="hidden md:block text-xs text-base-700 dark:text-base-300 hover:text-base-900 dark:hover:text-base-100">Search</div>
-  <kbd class="text-xs flex gap-0.5 ml-2 md:ml-4">
-    <kbd class="font-sans">⌘</kbd>
-    <kbd class="font-sans">K</kbd>
-  </kbd>
-  <div class="sr-only">search</div>
+  <span class="hidden md:block text-xs text-base-700 dark:text-base-300" aria-hidden="true">Search</span>
+  <kbd class="hidden md:flex text-xs gap-0.5 ml-4 font-sans" aria-hidden="true">⌘K</kbd>
 </button>
 
 <noscript>

@@ -1,12 +1,16 @@
 ---
 import { type CollectionEntry } from "astro:content";
+import { relative } from "node:path";
 import DocumentationLayout from "$layouts/DocumentationLayout.astro";
 import ProseWrapper from "$layouts/ProseWrapper.astro";
-import { getTitle, getSlug, hasSidebar } from "../content-utils";
+import { getTitle, getSlug, getUrl, hasSidebar } from "../content-utils";
 import { config } from "../../config";
+import { contentRoot } from "../../config.server";
 import SecondaryButton from "$components/buttons/SecondaryButton.astro";
 import Footer from "$components/Footer.astro";
 import ExternalLink from "$components/ExternalLink.astro";
+import QuickStartPrompt from "$components/QuickStartPrompt.astro";
+import { githubUrl, prompt, sourcePath } from "../repo";
 
 type Props = {
   post: CollectionEntry<"docs">;
@@ -14,17 +18,24 @@ type Props = {
   previous: CollectionEntry<"docs"> | null;
   Content: any;
   headings: any;
-  showFullLlms?: boolean;
+  isHome?: boolean;
 };
 
 const sidebar = await hasSidebar();
 
-const { post, next, previous, Content, headings, showFullLlms } = Astro.props;
+const { post, next, previous, Content, headings, isHome } = Astro.props;
 
-const pageLlmsUrl = `${config.BASE}/${getSlug(post)}/llms.txt`;
-const fullLlmsUrl = `${config.BASE}/llms-full.txt`;
-const isReadme = post.id.toLowerCase().replace(/\.mdx?$/, "") === "readme";
-const showFull = showFullLlms || isReadme;
+const base = config.BASE ?? "";
+const pageLlmsUrl = `${base}/${getSlug(post)}/llms.txt`;
+const fullLlmsUrl = `${base}/llms-full.txt`;
+const isReadme = post.id === "readme";
+const showFull = isHome || isReadme;
+
+const file = post.filePath
+  ? sourcePath(relative(contentRoot, post.filePath).split(/[\\/]/).join("/"))
+  : undefined;
+const editUrl =
+  config.EDIT_LINK !== false && file ? githubUrl(file, "edit") : undefined;
 ---
 
 <DocumentationLayout
@@ -33,10 +44,12 @@ const showFull = showFullLlms || isReadme;
   image={post.id + ".png"}
   id={post.id}
   headings={headings}
+  canonical={getUrl(post)}
 >
-  <div
+  <main
+    id="content"
     class:list={[
-      "max-w-2xl h-full p-4 mt-8 mb-16",
+      "max-w-2xl h-full px-4 pt-24 mb-16",
       sidebar ? "lg:max-w-4xl mx-auto" : "mx-auto",
     ]}
   >
@@ -59,23 +72,44 @@ const showFull = showFullLlms || isReadme;
       }
     </div>
 
+    {showFull && prompt ? <QuickStartPrompt text={prompt} /> : null}
+
     <ProseWrapper class="min-h-[40vh]">
-      <Content components={{ a: ExternalLink }} />
+      <div data-pagefind-body>
+        <Content components={{ a: ExternalLink }} />
+      </div>
     </ProseWrapper>
 
-    <div class="flex justify-between my-16">
+    {
+      editUrl ? (
+        <a
+          href={editUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="mt-12 inline-block text-sm text-base-500 hover:text-base-800 dark:hover:text-base-200"
+        >
+          Edit this page on GitHub
+        </a>
+      ) : null
+    }
+
+    <nav
+      aria-label="Previous and next page"
+      class="flex justify-between gap-4 my-16"
+    >
       <div>
         {
           previous ? (
             <div class="flex flex-col gap-3 items-start">
-              <SecondaryButton href={config.BASE + "/" + getSlug(previous)}>
+              <SecondaryButton href={getUrl(previous)} tabindex="-1" aria-hidden="true">
                 <span aria-hidden="true">&larr;</span>
                 Previous
               </SecondaryButton>
               <a
-                href={config.BASE + "/" + getSlug(previous)}
+                href={getUrl(previous)}
                 class="text-lg dark:text-base-300 font-semibold"
               >
+                <span class="sr-only">Previous: </span>
                 {getTitle(previous)}
               </a>
             </div>
@@ -87,22 +121,23 @@ const showFull = showFullLlms || isReadme;
         {
           next ? (
             <div class="flex flex-col gap-3 items-end">
-              <SecondaryButton href={config.BASE + "/" + getSlug(next)}>
+              <SecondaryButton href={getUrl(next)} tabindex="-1" aria-hidden="true">
                 <span aria-hidden="true">&rarr;</span>
                 Next
               </SecondaryButton>
               <a
-                href={config.BASE + "/" + getSlug(next)}
+                href={getUrl(next)}
                 class="text-lg dark:text-base-300 font-semibold"
               >
+                <span class="sr-only">Next: </span>
                 {getTitle(next)}
               </a>
             </div>
           ) : null
         }
       </div>
-    </div>
+    </nav>
 
     <Footer />
-  </div>
+  </main>
 </DocumentationLayout>
