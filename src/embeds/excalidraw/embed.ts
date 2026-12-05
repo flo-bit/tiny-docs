@@ -1,4 +1,4 @@
-import type { EmbedsOption } from "astro-custom-embeds";
+import type { EmbedsOption } from "../../../custom-embeds";
 import ExcalidrawMatcher from "./matcher";
 
 const ExcalidrawEmbed: EmbedsOption = {

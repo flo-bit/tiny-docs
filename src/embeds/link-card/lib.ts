@@ -1,7 +1,21 @@
-import { safeGetDOM } from '@astro-community/astro-embed-utils';
+import { makeSafeGetter } from '@astro-community/astro-embed-utils';
+import { load } from 'cheerio';
+
+const safeGetDOM = makeSafeGetter(async (res) => {
+	const $ = load(await res.text());
+	return {
+		querySelector: (selector: string) => {
+			const el = $(selector).first();
+			return el.length
+				? { getAttribute: (name: string) => el.attr(name) ?? null, textContent: el.text() }
+				: null;
+		},
+	};
+});
 
 /** Helper to get the `content` attribute of an element. */
-const getContent = (el: Element | null) => el?.getAttribute('content');
+const getContent = (el: { getAttribute(name: string): string | null } | null) =>
+	el?.getAttribute('content');
 /** Helper to filter out insecure or non-absolute URLs. */
 const urlOrNull = (url: string | null | undefined) =>
 	url?.slice(0, 8) === 'https://' ? url : null;
