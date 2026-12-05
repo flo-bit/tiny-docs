@@ -26,10 +26,8 @@ on:
         type: string
         default: v1
 
-# Callers grant exactly these; asking for more here would fail their runs.
-permissions:
-  pages: write
-  id-token: write
+# No permissions block: jobs use what the caller grants (pages: write and
+# id-token: write; private repos also need contents: read).
 
 jobs:
   build:
